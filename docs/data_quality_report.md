@@ -150,3 +150,75 @@ date-bound checks, and selected cross-table consistency checks
 are complete.
 
 Cleaning and KPI calculations have not yet started.
+
+
+## 8. Extended Distribution and Business-Rule Investigation
+
+### Customer and Subscription Distributions
+
+- Customer counts are reasonably distributed across the six industries.
+- The largest employee-size groups are 1–10 and 11–50 employees.
+- Paid Search is the largest acquisition channel, followed by LinkedIn Ads.
+- Starter is the most common subscription plan (2,979 records).
+- Subscription MRR has a strongly right-skewed distribution.
+- The 1,626 zero-MRR subscription records correspond exactly to churned subscriptions. These records are retained as valid lifecycle records, not treated as missing or invalid MRR.
+
+### Lifetime Value
+
+- The customer and subscription tables contain identical lifetime_value values for every customer.
+- Average lifetime_value is 34,144.78 and median is 4,824.33.
+- Customer-level lifetime_value does not equal the sum of recorded monthly MRR for any of the 5,000 customers within a tolerance of 0.01.
+- The source's lifetime_value calculation method is unknown.
+- Decision: retain the source field for reference, but exclude it from validated LTV and LTV:CAC calculations until its definition is established.
+
+### Tenure
+
+- Average supplied tenure_months is 12.64; median is 11.
+- There are 464 records with zero-month tenure: 231 active and 233 churned.
+- Compared with calendar-month differences calculated using December 31, 2024 as the reference date for active subscriptions, 2,810 records match exactly, 1,237 differ by -1 month, and 953 differ by +1 month.
+- The source's tenure calculation convention is unknown.
+- Decision: retain tenure_months as a source-provided field, document the uncertainty, and do not silently recalculate or overwrite it.
+
+### Monthly Revenue Behaviour
+
+- Monthly revenue records cover 36 months from January 2022 to December 2024.
+- The sum of monthly MRR records increases from 61,909.67 in January 2022 to 1,468,037.84 in December 2024.
+- The number of customer records per month also increases over the period.
+- Monthly revenue event_type aggregation shows zero MRR for churn records, positive MRR for contraction records, and expansion records only in 2024.
+- The monthly revenue event_type amounts do not reconcile conceptually or numerically with subscription_events delta_mrr.
+- Decision: use monthly revenue MRR for monthly snapshot aggregation, subject to semantic confirmation. Do not calculate MRR movements by summing monthly revenue MRR grouped by event_type.
+
+### Subscription Event Movements
+
+- Subscription event delta_mrr equals new_mrr minus old_mrr for all event records.
+- Event IDs preserve the MRR transition sequence, but event ID order does not consistently follow event_date order.
+- 248 expansion/contraction events occur before the corresponding subscription start date.
+- Sorting events by event date produces 383 MRR transition-chain mismatches, while sorting by event ID produces none.
+- Expansion and contraction event dates therefore have unresolved chronology limitations.
+- Decision: retain original event dates and event IDs. Do not shift dates or silently remove affected records. Time-based movement analysis requires an explicit documented treatment.
+
+### Marketing Spend and Acquisition Feasibility
+
+- Marketing data contains 180 records covering 36 months and five channels.
+- Every month/channel combination has a corresponding spend record.
+- Customer signup dates and acquisition channels produce 5,000 derived signup records.
+- All 180 month/channel combinations have at least one derived signup and a corresponding spend value.
+- Channel-level spend divided by derived signups produces exploratory implied CAC values.
+- The source does not provide campaign attribution, spend-to-conversion lag, or confirmation that signup month is the correct spend attribution period.
+- Decision: retain implied CAC only as an exploratory proxy based on signup attribution. Do not present it as verified CAC.
+
+### Additional Limitations
+
+1. The publisher's README headline metrics have not been independently validated.
+2. The lifetime_value definition is unknown.
+3. The tenure_months calculation convention is unknown.
+4. Monthly revenue event_type labels do not provide verified MRR movement amounts.
+5. Subscription event chronology has unresolved date anomalies.
+6. Marketing spend attribution to customer signups is not independently established.
+7. The dataset is synthetic and should not be presented as evidence of actual SaaS market performance.
+
+### Day 3 Assessment Status
+
+Extended distribution, revenue, tenure, event, and acquisition-feasibility investigations are complete.
+
+Raw data remains unchanged. No cleaning transformations or final KPI calculations have been performed.
