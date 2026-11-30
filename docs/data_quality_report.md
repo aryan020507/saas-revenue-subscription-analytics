@@ -143,16 +143,7 @@ The initial audit has not yet established:
 These questions must be investigated before final KPI definitions
 and analytical conclusions are approved.
 
-## 10. Audit Status
-
-Initial file inventory, structural checks, relationship checks,
-date-bound checks, and selected cross-table consistency checks
-are complete.
-
-Cleaning and KPI calculations have not yet started.
-
-
-## 8. Extended Distribution and Business-Rule Investigation
+## 10. Extended Distribution and Business-Rule Investigation
 
 ### Customer and Subscription Distributions
 
@@ -221,4 +212,93 @@ Cleaning and KPI calculations have not yet started.
 
 Extended distribution, revenue, tenure, event, and acquisition-feasibility investigations are complete.
 
-Raw data remains unchanged. No cleaning transformations or final KPI calculations have been performed.
+The Day 3 investigation was completed before the Day 4 cleaning stage.
+Raw data remained unchanged during the investigation. Cleaning and KPI
+calculations were still pending at that stage.
+
+## 11. Day 4 — Cleaning and Standardisation
+
+### Cleaning Pipeline
+
+A reproducible cleaning pipeline was implemented in `src/cleaning.py`.
+
+The pipeline reads the five immutable source CSV files from `data/raw/`, applies explicit data type conversions, validates data integrity and business-rule consistency, and exports the processed datasets to `data/processed/`.
+
+### Standardisation Decisions
+
+| Data field | Standardisation |
+|---|---|
+| Customer and event identifiers | String, except numeric `event_id` |
+| Categorical attributes | String |
+| Signup, start, end and event dates | Datetime |
+| Monthly period (`month`) | Datetime, represented by the first day of the month |
+| Year and month number | Integer |
+| Churn flag | Integer (0/1) |
+| Tenure | Integer |
+| MRR, LTV, delta MRR and marketing spend | Float |
+
+The following source attributes were preserved without recalculation:
+
+- `lifetime_value`
+- `tenure_months`
+- Subscription event dates and event IDs
+- Existing MRR values and event classifications
+
+### Missing-Value Treatment
+
+- The 3,374 missing subscription `end_date` values were retained because they correspond to active subscriptions.
+- No missing values were artificially imputed.
+- No source values were silently replaced or inferred.
+
+### Validation Implemented
+
+The cleaning pipeline validates:
+
+1. Expected source columns and column order.
+2. Allowed categorical values for configured fields.
+3. Candidate-key uniqueness.
+4. Required-field completeness, allowing nullable subscription end dates.
+5. Churn status and end-date consistency.
+6. Customer foreign-key relationships.
+7. Subscription event MRR arithmetic (`delta_mrr = new_mrr - old_mrr`).
+8. Monthly year and month-number consistency.
+9. Monthly quarter and month-name consistency.
+
+### Export Verification
+
+All five processed datasets were exported successfully.
+
+| Dataset | Exported rows |
+|---|---:|
+| customers | 5,000 |
+| subscriptions | 5,000 |
+| monthly_revenue | 68,490 |
+| marketing_spend | 180 |
+| subscription_events | 10,706 |
+| **Total** | **89,376** |
+
+Independent post-export checks confirmed:
+
+- Expected row counts and column order were preserved.
+- No duplicate complete rows were found.
+- All source-to-output column comparisons passed.
+- Numeric values matched within a tolerance of 1e-10.
+- Date values were preserved, accounting for the intentional monthly-date conversion.
+- Missing active-subscription end dates were preserved.
+- Raw CSV SHA-256 checksums remained unchanged.
+
+### Day 4 Assessment Status
+
+The initial cleaning and standardisation pipeline is implemented and successfully executed. All five processed datasets passed the current validation and independent source-to-output comparison checks.
+
+Raw source files remain unchanged. Processed CSVs are generated locally and are not committed to Git.
+
+KPI calculations and analytical modelling have not yet started.
+
+## 12. Overall Audit Status
+
+- Source inventory and provenance documentation: complete.
+- Structural and relationship checks: complete.
+- Extended distribution and business-rule investigations: complete.
+- Cleaning and standardisation pipeline: implemented and validated.
+- KPI calculations and analytical modelling: pending.
