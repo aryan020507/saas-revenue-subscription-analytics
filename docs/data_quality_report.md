@@ -301,4 +301,108 @@ KPI calculations and analytical modelling have not yet started.
 - Structural and relationship checks: complete.
 - Extended distribution and business-rule investigations: complete.
 - Cleaning and standardisation pipeline: implemented and validated.
-- KPI calculations and analytical modelling: pending.
+- PostgreSQL database and relational schema: complete.
+- Transactional initial data loading: complete.
+- Database integrity and source-to-database verification: passed.
+- Analytical SQL views and KPI calculations: pending.
+
+## 13. Day 5 — PostgreSQL Foundation and Data Loading
+
+### Database Setup
+
+A local PostgreSQL 18.6 database was provisioned for the project.
+
+| Setting | Configuration |
+|---|---|
+| Database | `saas_analytics` |
+| Application role | `saas_analytics_user` |
+| Schema | `analytics` |
+| Python database interface | SQLAlchemy |
+| PostgreSQL driver | psycopg 3 |
+
+A dedicated application role was created without superuser privileges. The `analytics` schema contains five source-aligned relational tables:
+
+- `customers`
+- `subscriptions`
+- `monthly_revenue`
+- `marketing_spend`
+- `subscription_events`
+
+Primary keys, foreign keys, check constraints, and supporting indexes were created.
+
+### Secure Python Connection
+
+Database configuration is managed through:
+
+- `src/config.py` — loads and validates environment settings.
+- `src/database.py` — creates the SQLAlchemy engine and provides a connection test.
+- `.env` — stores local credentials and is excluded from Git.
+- `.env.example` — provides a credential-free configuration template.
+
+The connection was tested successfully. Database credentials are not printed or stored in tracked project files.
+
+### Transactional Data Loading
+
+`src/ingest.py` implements the initial loading pipeline.
+
+The loader validates input files and expected columns, parses date fields, preserves blank subscription end dates as SQL `NULL`, and loads the five datasets in foreign-key-safe order.
+
+All datasets are loaded inside a database transaction. Row counts are checked before the transaction commits. The loader refuses to proceed if target tables are already populated, preventing accidental duplicate insertion.
+
+### Loaded Dataset Counts
+
+| Table | Processed CSV rows | PostgreSQL rows |
+|---|---:|---:|
+| customers | 5,000 | 5,000 |
+| subscriptions | 5,000 | 5,000 |
+| monthly_revenue | 68,490 | 68,490 |
+| marketing_spend | 180 | 180 |
+| subscription_events | 10,706 | 10,706 |
+| **Total** | **89,376** | **89,376** |
+
+### Database Validation
+
+Independent SQL checks confirmed:
+
+- All five database row counts match the processed CSV files.
+- No duplicate primary-key values were found.
+- All 3,374 active subscriptions retain `NULL` end dates.
+- All 1,626 churned subscriptions have end dates.
+- No invalid subscription date combinations were found.
+- No subscription event MRR arithmetic mismatches were found.
+
+The sum of all customer-month MRR observations is `26,634,022.22`.
+
+The sum of all monthly channel-level marketing spend observations is `3,294,784.87`.
+
+Both sums cover the complete 36-month dataset. They must not be interpreted as a single month's MRR or as annual revenue.
+
+### Independent Source-to-Database Comparison
+
+`src/verify_database.py` independently compares the cleaned CSV datasets with their corresponding PostgreSQL tables.
+
+All five comparisons passed:
+
+| Dataset | Rows compared | Result |
+|---|---:|---|
+| customers | 5,000 | PASS |
+| subscriptions | 5,000 | PASS |
+| monthly_revenue | 68,490 | PASS |
+| marketing_spend | 180 | PASS |
+| subscription_events | 10,706 | PASS |
+
+Every column and row matched after appropriate normalization of dates, data types, nullable values, and monetary values to two-decimal precision.
+
+This verifies that all 89,376 cleaned records were transferred to PostgreSQL without detected row or column discrepancies.
+
+### Day 5 Assessment Status
+
+- PostgreSQL database and dedicated application role: complete.
+- Relational schema creation: complete.
+- Secure Python database configuration: complete.
+- Transactional initial data loading: complete.
+- Database integrity checks: passed.
+- Independent source-to-database comparison: passed.
+- Analytical SQL views and KPI calculations: pending.
+
+The initial database load is complete. The loading pipeline is designed for an empty target database and is not an incremental refresh process.

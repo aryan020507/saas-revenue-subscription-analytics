@@ -7,3 +7,4 @@ psycopg[binary]==3.3.9
 jupyterlab==4.6.6
 pytest==9.2.0
 openpyxl==3.1.5
+python-dotenv==1.2.4
