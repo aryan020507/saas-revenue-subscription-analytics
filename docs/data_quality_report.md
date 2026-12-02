@@ -304,7 +304,7 @@ KPI calculations and analytical modelling have not yet started.
 - PostgreSQL database and relational schema: complete.
 - Transactional initial data loading: complete.
 - Database integrity and source-to-database verification: passed.
-- Analytical SQL views and KPI calculations: pending.
+- Initial analytical SQL views and KPI calculations: implemented and validated; broader KPI analysis and documentation: in progress.
 
 ## 13. Day 5 — PostgreSQL Foundation and Data Loading
 
@@ -406,3 +406,131 @@ This verifies that all 89,376 cleaned records were transferred to PostgreSQL wit
 - Analytical SQL views and KPI calculations: pending.
 
 The initial database load is complete. The loading pipeline is designed for an empty target database and is not an incremental refresh process.
+
+## 14. Day 6 — Analytical SQL and Cohort Retention Analysis
+
+### Cohort Definition and Methodology
+
+Customer cohorts are assigned using the calendar month of `customers.signup_date`.
+
+The cohort size is the total number of customers who signed up during that month. Retention is calculated against this original cohort size, including customers who had zero MRR in their signup month.
+
+A customer is considered paying in a given month when their `monthly_revenue.mrr` is greater than zero.
+
+Cohort age is measured in calendar months from the signup month. Retention checkpoints are:
+
+- Month 0 — signup month.
+- Month 1 — one calendar month after signup.
+- Month 3 — three calendar months after signup.
+- Month 6 — six calendar months after signup.
+- Month 12 — twelve calendar months after signup.
+
+The retention formula is:
+
+`Retention (%) = Paying customers at checkpoint / Original cohort size * 100`
+
+The analysis uses monthly MRR snapshots. A customer without a monthly revenue record at a checkpoint is treated as not paying at that checkpoint.
+
+### Cohort Coverage and Signup-Month Validation
+
+The dataset contains 36 monthly cohorts from January 2022 through December 2024, covering all 5,000 customers.
+
+All 5,000 customers have a monthly revenue record in their signup month:
+
+- 4,890 customers (97.80%) had positive MRR.
+- 110 customers (2.20%) had zero MRR.
+- The 110 zero-MRR customers were previously identified as same-day subscription cancellations.
+
+The original signup cohort size is retained as the denominator. Consequently, month-0 retention is not automatically 100%.
+
+### Reactivation Investigation
+
+Monthly customer histories were checked for records where a customer had zero MRR in the previous recorded month and positive MRR in the current month.
+
+| Metric | Result |
+|---|---:|
+| Reactivation records | 0 |
+| Reactivated customers | 0 |
+
+No reactivation was observed in the available monthly revenue history.
+
+This supports interpreting the checkpoint retention figures as customers who remained paying through the respective checkpoint, based on the available monthly records.
+
+### 12-Month Cohort Retention
+
+Only cohorts with a complete 12-month observation window are included in the year-level comparison.
+
+| Metric | 2022 cohorts | 2023 cohorts |
+|---|---:|---:|
+| Eligible monthly cohorts | 12 | 12 |
+| Original customers | 1,491 | 1,775 |
+| Paying customers at month 12 | 1,060 | 1,276 |
+| Weighted 12-month retention | 71.09% | 71.89% |
+| Average monthly cohort retention | 70.16% | 71.37% |
+
+Weighted retention is calculated using the combined paying customers and original customers across all eligible cohorts in each year.
+
+Average cohort retention gives equal weight to each monthly cohort's retention percentage. These two measures are therefore not interchangeable.
+
+The weighted 12-month retention rate increased by 0.80 percentage points between the 2022 and 2023 cohorts. The difference is relatively small and should not be presented as conclusive evidence of improved retention.
+
+Across the 24 eligible monthly cohorts:
+
+- Highest 12-month retention: March 2022, 82.05%.
+- Lowest 12-month retention: June 2023, 60.34%.
+
+The 2024 cohorts do not yet have a complete 12-month observation window within the dataset ending in December 2024.
+
+### SQL Implementation
+
+The reusable cohort analysis is implemented in:
+
+- `sql/02_cohort_retention.sql` — creates `analytics.cohort_retention`.
+- `sql/03_validate_cohort_retention.sql` — validates retention calculations and business rules.
+
+The view contains:
+
+- Cohort month and original cohort size.
+- Cohort age in months.
+- Observation month.
+- Paying customer count.
+- Retention percentage.
+
+Only checkpoints that fall within the observed monthly revenue period are included.
+
+### Cohort View Validation
+
+The view returned the expected 158 cohort-checkpoint records.
+
+| Validation | Result |
+|---|---:|
+| Total records | 158 |
+| Unique cohorts | 36 |
+| First cohort | January 2022 |
+| Last cohort | December 2024 |
+| Checkpoint ages | 5 |
+| Incorrect retention calculations | 0 |
+| Paying counts exceeding cohort size | 0 |
+| Retention percentages outside 0–100% | 0 |
+
+The January, February and March 2022 cohort results were also compared against the original exploratory cohort query. All 15 checkpoint records matched.
+
+### Interpretation and Limitations
+
+- Retention is measured against all original signups, not only customers who initially had positive MRR. This makes the metric a signup-cohort-to-paying retention measure.
+- The 110 same-day cancellations remain in the original cohort denominator.
+- Retention is based on the synthetic dataset's monthly MRR snapshots and should not be generalized to real-world SaaS businesses.
+- No reactivation was observed in the available records.
+- The 2024 cohorts have incomplete 12-month observation windows and are excluded from the year-level 12-month comparison.
+- The year-level difference is descriptive and does not establish a causal improvement in customer retention.
+
+### Day 6 Cohort Analysis Assessment
+
+- Cohort assignment and denominator definition: established.
+- Signup-month coverage: validated.
+- Reactivation investigation: completed; none observed.
+- Cohort retention calculations: implemented.
+- Reusable PostgreSQL cohort view: created.
+- View structure and mathematical validation: passed.
+- Exploratory results compared with reusable view: passed.
+- Cohort methodology and limitations: documented.
