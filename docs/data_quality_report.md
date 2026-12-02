@@ -601,3 +601,86 @@ MRR movement reconciliation was checked for 35 months, excluding January 2022 be
 - Annual aggregation: passed.
 - Churn and retention calculations: passed.
 - SQL implementation and validation scripts: saved in the repository.
+
+
+
+### Customer Segmentation Analysis
+
+Customer segmentation was performed using industry, employee size and country. The analysis uses the customer and subscription tables, with December 2024 monthly revenue snapshots for current MRR comparisons.
+
+#### Industry Segmentation
+
+| Industry | Total Customers | Active Customers | Churned Customers | Historical Churn Rate |
+|---|---:|---:|---:|---:|
+| Healthcare | 811 | 520 | 291 | 35.88% |
+| Retail | 891 | 593 | 298 | 33.45% |
+| SaaS | 784 | 532 | 252 | 32.14% |
+| Finance | 875 | 595 | 280 | 32.00% |
+| Manufacturing | 796 | 550 | 246 | 30.90% |
+| EdTech | 843 | 584 | 259 | 30.72% |
+
+Finance had the highest December 2024 MRR contribution at $274,220.24 (18.68%), while Healthcare contributed $226,121.75 (15.40%). Finance also had the highest average MRR per paying customer at $460.87.
+
+#### Employee-Size Segmentation
+
+| Employee Size | Total Customers | Active Customers | Active Share |
+|---|---:|---:|---:|
+| 1-10 | 1,781 | 1,188 | 66.70% |
+| 11-50 | 1,518 | 1,013 | 66.73% |
+| 51-200 | 981 | 659 | 67.18% |
+| 201-1000 | 467 | 342 | 73.23% |
+| 1000+ | 253 | 172 | 67.98% |
+
+The 201-1000 employee segment had the highest observed active share at 73.23%.
+
+December 2024 MRR was highest among companies with 1-10 employees ($482,637.54; 32.88% of total MRR). The 51-200 employee segment had the highest average MRR per paying customer at $470.11.
+
+#### Country Segmentation
+
+| Country | Total Customers | Active Customers | Churned Customers | Historical Churn Rate |
+|---|---:|---:|---:|---:|
+| USA | 1,709 | 1,103 | 606 | 35.46% |
+| India | 1,037 | 705 | 332 | 32.02% |
+| UK | 743 | 519 | 224 | 30.15% |
+| Australia | 515 | 342 | 173 | 33.59% |
+| Germany | 506 | 354 | 152 | 30.04% |
+| Canada | 490 | 351 | 139 | 28.37% |
+
+The USA had the largest customer base and highest historical churn proportion. Canada had the lowest historical churn proportion.
+
+#### Reconciliation and Validation
+
+| Validation | Result |
+|---|---:|
+| Total subscription records | 5,000 |
+| Active subscriptions | 3,374 |
+| Churned subscriptions | 1,626 |
+| Industry customer count total | 5,000 |
+| Employee-size customer count total | 5,000 |
+| Country customer count total | 5,000 |
+| December 2024 customer revenue records | 3,419 |
+| December 2024 paying customers | 3,374 |
+| December 2024 zero-MRR customers | 45 |
+| December 2024 total MRR | $1,468,037.84 |
+
+The industry, employee-size and country segment counts each reconcile to the 5,000-customer subscription baseline. The December 2024 MRR total agrees with the sum of the industry and employee-size segment MRR results.
+
+#### Interpretation and Limitations
+
+- Historical churn rate is the proportion of customers whose subscription record is marked churned. It is not a monthly churn rate.
+- Active share and historical churn proportion describe subscription status in this dataset; they do not establish retention trends or causal relationships.
+- MRR segmentation uses the latest available monthly snapshot, December 2024.
+- Average MRR is calculated only among customers with positive MRR in that snapshot.
+- Differences across industries, employee sizes and countries are descriptive and do not establish that these attributes cause differences in revenue or churn.
+- The dataset is synthetic; findings should not be generalized to real-world SaaS businesses.
+- Country segmentation was evaluated using customer and subscription status; country-level MRR comparisons were not performed.
+
+### Day 6 Customer Segmentation Assessment
+
+- Industry segmentation: completed.
+- Employee-size segmentation: completed.
+- Country segmentation: completed.
+- Historical churn comparisons: completed.
+- December 2024 MRR comparisons: completed for industry and employee size.
+- Customer-count reconciliation: passed.
+- Latest MRR reconciliation: passed.
