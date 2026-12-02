@@ -534,3 +534,70 @@ The January, February and March 2022 cohort results were also compared against t
 - View structure and mathematical validation: passed.
 - Exploratory results compared with reusable view: passed.
 - Cohort methodology and limitations: documented.
+
+
+### Core SaaS KPI Views
+
+Five reusable PostgreSQL views were created to support recurring revenue and customer analysis.
+
+| SQL View | Purpose |
+|---|---|
+| `monthly_mrr_movements` | Monthly new, expansion, contraction, churned and net new MRR |
+| `annual_mrr_movements` | Annual aggregation of MRR movements |
+| `monthly_mrr_trend` | Monthly total MRR, paying customers, average customer MRR and growth |
+| `monthly_customer_churn` | Monthly churned customers and customer churn rate |
+| `monthly_customer_retention` | Monthly retained customers and customer retention rate |
+
+The views are implemented in:
+
+- `sql/04_create_kpi_views.sql` — creates the five analytical views.
+- `sql/05_validate_kpi_views.sql` — validates row counts, reconciliation and calculation consistency.
+
+#### KPI Definitions and Assumptions
+
+- A paying customer has monthly MRR greater than zero.
+- MRR movements are classified using consecutive monthly customer observations.
+- A customer's first positive MRR observation is classified as new MRR.
+- January 2022 opening MRR is included in new MRR because the dataset does not contain an earlier baseline.
+- Expansion and contraction represent changes in monthly MRR, not the full MRR snapshot.
+- Churn is counted when a previously paying customer has zero MRR in the immediately following month.
+- Monthly customer churn rate uses the previous month's paying customer count as its denominator.
+- Customer retention is calculated as the complement of monthly customer churn.
+
+#### Core KPI View Validation
+
+All five views were successfully created and verified in the `analytics` schema.
+
+| Validation | Result |
+|---|---:|
+| Monthly MRR movement records | 36 |
+| Annual MRR movement records | 3 |
+| Monthly MRR trend records | 36 |
+| Monthly customer churn records | 36 |
+| Monthly customer retention records | 36 |
+| MRR reconciliation mismatches | 0 |
+| Annual aggregation mismatches | 0 |
+| Incorrect churn rate calculations | 0 |
+| Incorrect retention calculations | 0 |
+| Churn-retention rate mismatches | 0 |
+
+MRR movement reconciliation was checked for 35 months, excluding January 2022 because no previous-month observation exists. Churn and retention complement checks were also performed for 35 months for the same reason.
+
+#### Interpretation and Limitations
+
+- January 2022 new MRR includes the opening MRR baseline. It should not be interpreted as entirely newly acquired revenue during that month.
+- MRR movement classification requires consecutive monthly observations. Gaps in a customer's monthly history are not treated as ordinary month-over-month movements.
+- Monthly customer retention is the complement of the defined monthly churn rate, rather than a separate cohort-retention calculation.
+- The analysis is based on synthetic monthly revenue snapshots and should not be generalized to real-world SaaS businesses.
+
+### Day 6 Core KPI SQL Assessment
+
+- Monthly MRR movement view: created and validated.
+- Annual MRR movement view: created and validated.
+- Monthly MRR trend view: created and validated.
+- Monthly customer churn view: created and validated.
+- Monthly customer retention view: created and validated.
+- MRR reconciliation: passed.
+- Annual aggregation: passed.
+- Churn and retention calculations: passed.
+- SQL implementation and validation scripts: saved in the repository.
